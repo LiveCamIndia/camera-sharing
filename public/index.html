@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera Share Setup</title>
+<style>
+body{font:16px Arial,sans-serif;max-width:680px;margin:40px auto;padding:0 18px;color:#172033}
+button{padding:12px 18px;border:0;border-radius:8px;background:#1457d9;color:white;font-size:16px}
+.box{background:#f1f5fb;padding:14px;border-radius:10px;margin:14px 0;overflow-wrap:anywhere}
+a{color:#1457d9}small{color:#555}
+</style>
+<h2>Consent Camera Share</h2>
+<p>Yahan se ek private session banayein. Camera wale phone ko camera link bhejein aur apne phone par viewer link kholen.</p>
+<button id="create">Create camera links</button>
+<div id="result"></div>
+<script>
+document.getElementById("create").onclick = async () => {
+  const r = await fetch("/api/create");
+  const d = await r.json();
+  document.getElementById("result").innerHTML =
+    `<div class="box"><b>Camera phone ko WhatsApp par ye link bhejein:</b><p><a href="${d.cameraUrl}">${d.cameraUrl}</a></p><button id="copyCam">Copy camera link</button></div>
+     <div class="box"><b>Apne phone par ye viewer link kholen:</b><p><a href="${d.viewerUrl}">${d.viewerUrl}</a></p><button id="copyView">Copy viewer link</button></div>
+     <small>Link private rakhein. Session 2 ghante baad expire hoga.</small>`;
+  document.getElementById("copyCam").onclick=()=>navigator.clipboard.writeText(d.cameraUrl);
+  document.getElementById("copyView").onclick=()=>navigator.clipboard.writeText(d.viewerUrl);
+};
+</script></html>

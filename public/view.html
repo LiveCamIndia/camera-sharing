@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Camera Viewer</title>
+<style>
+body{font:16px Arial,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#172033}
+button{padding:11px 16px;border:0;border-radius:8px;background:#1457d9;color:white;font-size:15px}
+video{width:100%;background:#111;border-radius:12px;max-height:70vh}
+#status{padding:12px;background:#f1f5fb;border-radius:8px}
+</style>
+<h2>Live camera viewer</h2>
+<p>Camera phone par owner ko sharing approve karke camera ON karna hoga.</p>
+<button id="connect">Connect to camera</button>
+<p id="status">Camera phone ke connect hone ka intezar karein.</p>
+<video id="remote" autoplay playsinline controls></video>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const params=new URLSearchParams(location.search),room=params.get("room"),token=params.get("token");
+const socket=io(); let pc=null;
+const statusEl=document.getElementById("status"), video=document.getElementById("remote");
+const rtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+function status(t){statusEl.textContent=t}
+socket.emit("join",{room,token,role:"viewer"});
+socket.on("joined",()=>status("Session ready. Connect dabayein; camera phone par owner ko camera ON karna hoga."));
+socket.on("error-message",status);
+socket.on("peer-ready",({role})=>{if(role==="camera")status("Camera phone online hai. Connect dabayein.")});
+async function connect(){
+  pc=new RTCPeerConnection(rtcConfig);
+  pc.ontrack=e=>{video.srcObject=e.streams[0];status("Live video connected.")};
+  pc.onicecandidate=e=>{if(e.candidate)socket.emit("ice-candidate",e.candidate)};
+  pc.onconnectionstatechange=()=>status("Connection: "+pc.connectionState);
+  pc.addTransceiver("video",{direction:"recvonly"});
+  const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+  socket.emit("offer",offer);
+}
+socket.on("answer",async a=>{if(pc)await pc.setRemoteDescription(a)});
+socket.on("ice-candidate",async c=>{try{if(pc)await pc.addIceCandidate(c)}catch(e){}});
+socket.on("peer-left",()=>status("Camera phone disconnect ho gaya."));
+document.getElementById("connect").onclick=()=>connect().catch(e=>status("Connect error: "+e.message));
+</script></html>
